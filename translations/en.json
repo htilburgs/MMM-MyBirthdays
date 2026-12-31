@@ -10,5 +10,10 @@
   "feedError": "Unable to load birthday sources",
   "partialError": "Some sources are unavailable; showing available data",
   "unsupportedRules": "Some recurrence rules are not supported",
-  "unknownAge": "—"
+  "unknownAge": "—",
+  "today": "Today!",
+  "ageUnitOne": "year",
+  "ageUnitOther": "years",
+  "dayUnitOne": "day",
+  "dayUnitOther": "days"
 }

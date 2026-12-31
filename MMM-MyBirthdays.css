@@ -58,3 +58,124 @@
 .CX3A .event.X-MYBIRTHDAYS .headline .symbol {
     color: var(--calendarColor, #32cd32);
 }
+
+/* Compact modern list. All other layout rules remain scoped to their view.
+   At 16px, a two-line normal row uses roughly 36px plus any divider. */
+.MMM-MyBirthdays .mybirthdays-modern-list {
+    list-style: none;
+    padding: 0;
+    margin: 3px 0 0;
+    width: 100%;
+    text-align: left;
+    line-height: 1.12;
+}
+.MMM-MyBirthdays .mybirthdays-modern-row {
+    display: flex;
+    align-items: center;
+    gap: .55em;
+    padding: var(--mybirthdays-row-padding, 2px) 0;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0;
+}
+.MMM-MyBirthdays .mybirthdays-modern-list:not(.mybirthdays-modern-no-dividers) .mybirthdays-modern-row + .mybirthdays-modern-row {
+    border-top: 1px solid rgba(255, 255, 255, .13);
+}
+.MMM-MyBirthdays .mybirthdays-modern-details {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.MMM-MyBirthdays .mybirthdays-modern-name {
+    color: var(--color-text-bright, #eee);
+    font-size: 1em;
+    font-weight: 500;
+    line-height: 1.14;
+    overflow-wrap: anywhere;
+}
+.MMM-MyBirthdays .mybirthdays-modern-meta {
+    color: var(--mybirthdays-modern-muted, #999);
+    font-size: .73em;
+    line-height: 1.15;
+    margin-top: 1px;
+    overflow-wrap: anywhere;
+}
+.MMM-MyBirthdays .mybirthdays-modern-countdown {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.MMM-MyBirthdays .mybirthdays-modern-count-value {
+    color: var(--color-text-bright, #eee);
+    font-size: 1.15em;
+    font-weight: 500;
+    line-height: 1.04;
+}
+.MMM-MyBirthdays .mybirthdays-modern-count-unit {
+    font-size: .67em;
+    line-height: 1.12;
+    color: var(--mybirthdays-modern-muted, #999);
+}
+.MMM-MyBirthdays .mybirthdays-modern-icon {
+    color: var(--mybirthdays-modern-muted, #999);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 1.52em;
+    width: 1.52em;
+    height: 1.52em;
+    border-radius: .24em;
+}
+/* Small monochrome cake drawn in CSS, so the module is independent of
+   Font Awesome versions and emoji font availability. */
+.MMM-MyBirthdays .mybirthdays-modern-cake {
+    display: block;
+    position: relative;
+    width: 1.04em;
+    height: .98em;
+}
+.MMM-MyBirthdays .mybirthdays-modern-cake::before {
+    content: "";
+    box-sizing: border-box;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: .02em;
+    height: .59em;
+    border: 1.4px solid currentColor;
+    border-radius: .14em;
+    background: linear-gradient(to bottom, transparent 40%, currentColor 40%, currentColor 54%, transparent 54%);
+}
+.MMM-MyBirthdays .mybirthdays-modern-cake::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: .05em;
+    width: .105em;
+    height: .34em;
+    border-radius: .06em .06em 0 0;
+    background: currentColor;
+    box-shadow: -.30em 0 currentColor, .30em 0 currentColor;
+}
+.MMM-MyBirthdays .mybirthdays-modern-nearest .mybirthdays-modern-name,
+.MMM-MyBirthdays .mybirthdays-modern-nearest .mybirthdays-modern-count-value,
+.MMM-MyBirthdays .mybirthdays-modern-nearest .mybirthdays-modern-icon {
+    color: var(--mybirthdays-highlight, #ffd700);
+}
+.MMM-MyBirthdays .mybirthdays-modern-nearest .mybirthdays-modern-icon {
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+.MMM-MyBirthdays .mybirthdays-modern-is-today .mybirthdays-modern-name,
+.MMM-MyBirthdays .mybirthdays-modern-is-today .mybirthdays-modern-icon,
+.MMM-MyBirthdays .mybirthdays-modern-today-text {
+    color: var(--mybirthdays-modern-today, #32cd32);
+}
+.MMM-MyBirthdays .mybirthdays-modern-today-text {
+    font-size: .86em;
+    font-weight: 600;
+    line-height: 1.12;
+}

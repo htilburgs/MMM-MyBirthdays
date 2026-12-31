@@ -6,6 +6,12 @@ Module.register("MMM-MyBirthdays", {
         refreshInterval: 3600000,
         daysAhead: 366,
         maxItems: 5,
+        layout: "table",
+        modernRowPadding: 2,
+        modernShowIcon: true,
+        modernShowDividers: true,
+        modernMutedColor: "#999999",
+        modernTodayColor: "#32cd32",
         showColumnHeaders: true,
         showAge: true,
         showUpcomingAge: true,
@@ -141,6 +147,60 @@ Module.register("MMM-MyBirthdays", {
         if (!this.isSuspended) this.updateDom();
     },
 
+    modernList(items, locale, t) {
+        const C = MyBirthdaysCalendar;
+        const list = document.createElement("ul");
+        list.className = "mybirthdays-modern-list";
+        if (this.config.modernShowDividers === false) list.classList.add("mybirthdays-modern-no-dividers");
+        const padding = Number(this.config.modernRowPadding);
+        list.style.setProperty("--mybirthdays-row-padding",
+            Number.isFinite(padding) && padding >= 0 ? Math.min(16, padding) + "px" : "2px");
+        list.style.setProperty("--mybirthdays-modern-muted", this.config.modernMutedColor);
+        list.style.setProperty("--mybirthdays-modern-today", this.config.modernTodayColor);
+
+        const create = (tag, className, value) => {
+            const node = document.createElement(tag);
+            node.className = className;
+            if (value !== undefined) node.textContent = String(value);
+            return node;
+        };
+        for (const item of items) {
+            const row = create("li", "mybirthdays-modern-row");
+            if (this.config.highlightUpcoming && item.daysLeft === items[0].daysLeft) row.classList.add("mybirthdays-modern-nearest");
+            if (item.daysLeft === 0) row.classList.add("mybirthdays-modern-is-today");
+
+            if (this.config.modernShowIcon !== false) {
+                const icon = create("span", "mybirthdays-modern-icon");
+                icon.setAttribute("aria-hidden", "true");
+                icon.appendChild(create("span", "mybirthdays-modern-cake"));
+                row.appendChild(icon);
+            }
+            const details = create("div", "mybirthdays-modern-details");
+            details.appendChild(create("div", "mybirthdays-modern-name", item.record.name));
+            const meta = [];
+            if (this.config.showDate) meta.push(C.formatDate(item.next, locale, true));
+            if (this.config.showAge) {
+                const age = this.config.showUpcomingAge ? item.upcomingAge : item.currentAge;
+                meta.push(age === null ? t.unknownAge : age + " " + (age === 1 ? t.ageUnitOne : t.ageUnitOther));
+            }
+            if (meta.length) details.appendChild(create("div", "mybirthdays-modern-meta", meta.join(" · ")));
+            row.appendChild(details);
+
+            if (this.config.showDays) {
+                const countdown = create("div", "mybirthdays-modern-countdown");
+                if (item.daysLeft === 0) {
+                    countdown.appendChild(create("span", "mybirthdays-modern-today-text", t.today));
+                } else {
+                    countdown.appendChild(create("span", "mybirthdays-modern-count-value", item.daysLeft));
+                    countdown.appendChild(create("span", "mybirthdays-modern-count-unit", item.daysLeft === 1 ? t.dayUnitOne : t.dayUnitOther));
+                }
+                row.appendChild(countdown);
+            }
+            list.appendChild(row);
+        }
+        return list;
+    },
+
     getDom() {
         const C = MyBirthdaysCalendar;
         const locale = this.displayLanguage();
@@ -151,7 +211,8 @@ Module.register("MMM-MyBirthdays", {
             loading: "Loading birthdays…", empty: "No upcoming birthdays",
             configError: "Invalid source configuration", notConfigured: "No birthday sources configured",
             feedError: "Unable to load birthday sources", partialError: "Some sources are unavailable; showing available data",
-            unsupportedRules: "Some recurrence rules are not supported", unknownAge: "—"
+            unsupportedRules: "Some recurrence rules are not supported", unknownAge: "—",
+            today: "Today!", ageUnitOne: "year", ageUnitOther: "years", dayUnitOne: "day", dayUnitOther: "days"
         }, this.translations.en, this.translations[locale]);
 
         const wrapper = document.createElement("div");
@@ -180,6 +241,11 @@ Module.register("MMM-MyBirthdays", {
         const sorted = C.upcoming(this.birthdays, today, { language: locale, daysAhead: this.daysAhead }).slice(0, maxItems);
         if (!sorted.length) {
             if (maxItems !== 0 && this.sourceStatus === "ready") message(t.empty);
+            return wrapper;
+        }
+
+        if (this.config.layout === "modern") {
+            wrapper.appendChild(this.modernList(sorted, locale, t));
             return wrapper;
         }
 

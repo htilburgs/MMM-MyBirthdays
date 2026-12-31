@@ -10,5 +10,10 @@
   "feedError": "Geburtstagsquellen konnten nicht geladen werden",
   "partialError": "Einige Quellen sind nicht erreichbar; verfügbare Daten werden angezeigt",
   "unsupportedRules": "Einige Wiederholungsregeln werden nicht unterstützt",
-  "unknownAge": "—"
+  "unknownAge": "—",
+  "today": "Heute!",
+  "ageUnitOne": "Jahr",
+  "ageUnitOther": "Jahre",
+  "dayUnitOne": "Tag",
+  "dayUnitOther": "Tage"
 }

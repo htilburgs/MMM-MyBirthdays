@@ -7,7 +7,7 @@ const vm=require("node:vm");
 const C=require("../lib/birthdays.js");
 const root=path.join(__dirname,"..");
 function element(tag) {
-    return {tag,children:[],textContent:"",style:{setProperty(){}},classList:{names:[],add(v){this.names.push(v);}},appendChild(el){this.children.push(el);}};
+    return {tag,children:[],textContent:"",attrs:{},style:{properties:{},setProperty(k,v){this.properties[k]=v;}},classList:{names:[],add(v){this.names.push(v);}},setAttribute(k,v){this.attrs[k]=v;},appendChild(el){this.children.push(el);}};
 }
 function mirror(overrides={}) {
     let mod,callback,date=new Date(2026,11,31,12),requests=[],notifications=[];
@@ -178,4 +178,66 @@ test("a runtime setting change clears an already-published source; other senders
     send([{name:"B",date:"2027-01-02",birthYear:2000}]);
     assert.deepEqual(select(),["Work"]);
     assert.equal(notifications.length,0);
+});
+
+function modernRows(mod) {
+    const list=mod.dom.children.find(x=>x.tag==="ul");
+    assert.ok(list);
+    return list.children;
+}
+function modernText(row, className) {
+    if(row.className===className)return row.textContent;
+    for(const child of row.children||[]) {
+        const value=modernText(child,className);
+        if(value!==undefined)return value;
+    }
+}
+test("modern layout is compact by default and shows date, actual age and countdown",()=>{
+    const {mod,send}=mirror({layout:"modern"});
+    send([{name:"Joop",date:"2027-09-06",birthYear:null},{name:"Dunya",date:"2027-09-16",birthYear:2014}]);
+    const [joop,dunya]=modernRows(mod);
+    assert.equal(mod.dom.children.find(x=>x.tag==="ul").style.properties["--mybirthdays-row-padding"],"2px");
+    assert.equal(modernText(joop,"mybirthdays-modern-name"),"Joop");
+    assert.equal(modernText(joop,"mybirthdays-modern-meta"),"6 september · —");
+    assert.equal(modernText(joop,"mybirthdays-modern-count-value"),"249");
+    assert.equal(modernText(joop,"mybirthdays-modern-count-unit"),"dagen");
+    assert.equal(modernText(dunya,"mybirthdays-modern-meta"),"16 september · 13 jaar");
+    assert.equal(joop.classList.names.includes("mybirthdays-modern-nearest"),true);
+    assert.equal(dunya.classList.names.includes("mybirthdays-modern-nearest"),false);
+    assert.equal(joop.children[0].attrs["aria-hidden"],"true");
+});
+test("modern today is green-styled, localised and safe; subsequent countdown singular",()=>{
+    const {mod,send}=mirror({layout:"modern",modernTodayColor:"lime"});
+    send([{name:"<b>Harm</b>",date:"2026-12-31",birthYear:null},{name:"A",date:"2027-01-01",birthYear:2026}]);
+    const [today,next]=modernRows(mod);
+    assert.equal(modernText(today,"mybirthdays-modern-name"),"<b>Harm</b>");
+    assert.ok(today.classList.names.includes("mybirthdays-modern-is-today"));
+    assert.equal(modernText(today,"mybirthdays-modern-today-text"),"Vandaag!");
+    assert.equal(modernText(next,"mybirthdays-modern-count-unit"),"dag");
+    assert.equal(modernText(next,"mybirthdays-modern-meta"),"1 januari · 1 jaar");
+    assert.equal(mod.dom.children.find(x=>x.tag==="ul").style.properties["--mybirthdays-modern-today"],"lime");
+});
+test("modern layout honours all visibility and density options, preserving the table fallback",()=>{
+    const {mod,send}=mirror({layout:"modern",modernRowPadding:0,modernShowIcon:false,modernShowDividers:false,showAge:false,showDate:false,showDays:false});
+    const input=[{name:"A",date:"2027-01-01",birthYear:2000}];
+    send(input);
+    const list=mod.dom.children.find(x=>x.tag==="ul");
+    assert.equal(list.style.properties["--mybirthdays-row-padding"],"0px");
+    assert.ok(list.classList.names.includes("mybirthdays-modern-no-dividers"));
+    const [row]=modernRows(mod);
+    assert.equal(row.children.length,1);
+    assert.equal(modernText(row,"mybirthdays-modern-meta"),undefined);
+    assert.equal(modernText(row,"mybirthdays-modern-count-value"),undefined);
+    mod.config.layout="table";
+    send(input);
+    assert.deepEqual(rows(mod),[["A"]]);
+});
+test("modern layout uses current age if chosen; calendar broadcasts are unaffected",()=>{
+    const {mod,send,notifications}=mirror({layout:"modern",showUpcomingAge:false,broadcastCalendarEvents:true,maxItems:1,modernRowPadding:999});
+    send([{name:"A",date:"2027-01-01",birthYear:2000},{name:"B",date:"2027-01-02",birthYear:2000}]);
+    const list=mod.dom.children.find(x=>x.tag==="ul");
+    assert.equal(list.style.properties["--mybirthdays-row-padding"],"16px");
+    assert.equal(list.children.length,1);
+    assert.equal(modernText(list.children[0],"mybirthdays-modern-meta"),"1 januari · 26 jaar");
+    assert.deepEqual(notifications[0][1].map(e=>e.title),["A (27)","B (27)"]);
 });

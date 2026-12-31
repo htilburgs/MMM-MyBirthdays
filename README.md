@@ -67,6 +67,12 @@ a private credentials file as described below; never put the password in config.
         refreshInterval: 60 * 60 * 1000,
         daysAhead: 366,
         maxItems: 5,
+        layout: "table",
+        modernRowPadding: 2,
+        modernShowIcon: true,
+        modernShowDividers: true,
+        modernMutedColor: "#999999",
+        modernTodayColor: "#32cd32",
         showColumnHeaders: true,
         showAge: true,
         showUpcomingAge: true,
@@ -98,6 +104,12 @@ entry provides the shared source configuration; display options remain per insta
 | Setting | Default | Description |
 | --- | --- | --- |
 | `maxItems` | `5` | Maximum number of birthdays displayed. |
+| `layout` | "table" | Choose the original table or "modern" for the compact two-line list. |
+| `modernRowPadding` | 2 | Vertical padding per side (pixels, 0–16) for the modern list. |
+| `modernShowIcon` | true | Show the small monochrome cake in modern rows. |
+| `modernShowDividers` | true | Show subtle separators between modern rows. |
+| `modernMutedColor` | "#999999" | Colour of the date, age, small countdown label and ordinary cake. |
+| `modernTodayColor` | "#32cd32" | Colour of today's name, cake and Today label. |
 | `showColumnHeaders` | `true` | Show headers. |
 | `showAge` | `true` | Show age; a dash is used when the birth year is unknown. |
 | `showUpcomingAge` | `true` | Show age at next birthday; false shows current age. |
@@ -177,6 +189,40 @@ Remove the redundant birthday calendar from the agenda's calendarSet or
 filter its birthday events in the agenda, while retaining the other calendars
 you want to see. See [MMM-CalendarExt3Agenda's documentation](https://github.com/MMRIZE/MMM-CalendarExt3Agenda)
 for calendarSet, notification and event styling options.
+
+### Compact modern layout (v2.4.0+)
+
+Enable the new layout by adding these options to the existing module configuration.
+All previous source and broadcast settings can stay unchanged.
+
+```javascript
+layout: "modern",
+fontSize: "16px",
+modernRowPadding: 2,
+modernShowIcon: true,
+modernShowDividers: true,
+```
+
+The name and small date/age line appear next to a monochrome cake, with a
+right-aligned countdown. Today's birthdays show a green cake and a translated
+Today label. With the default padding and a 16px font, ordinary two-line rows
+are designed to be about 37–38 CSS pixels tall including a separator; font
+metrics, long text and custom CSS can change this. Set `modernRowPadding: 0` for
+a still denser list (approximately 33–34 CSS pixels per unwrapped row), or
+adjust `fontSize` as desired. Long names and metadata wrap instead of being
+clipped when space is limited.
+
+The layout respects `maxItems`, `showAge`, `showUpcomingAge`, `showDate`,
+`showDays` and `highlightUpcoming`. An unknown birth year still displays a dash
+instead of an invented age. `highlightColor` controls the nearest birthday;
+`modernTodayColor` controls today's accent. The existing `birthdayIcon` and
+`showColumnHeaders` settings remain specific to the table. The new small
+cake is drawn with CSS so that no emoji or Font Awesome font is required.
+Set `layout: "table"` to restore the previous layout. The default stays
+"table" to avoid changing existing installations unexpectedly.
+
+This is only the module's own presentation; the CALENDAR_EVENTS broadcast
+and agenda presentation are unaffected.
 
 ### Calendar settings
 

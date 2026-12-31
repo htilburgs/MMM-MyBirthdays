@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0
+
+- Added optional compact modern birthday list with a small monochrome cake,
+  two-line name/date/age layout, right-aligned countdown and configurable density.
+- Highlight today's birthdays in green with a localized Today label.
+- Preserve the original table as the default for existing configurations.
+- Respect existing display switches and keep calendar broadcasting unchanged.
+- Added layout and localization tests and setup instructions.
+
 ## 2.3.0
 
 - Added optional MagicMirror `CALENDAR_EVENTS` broadcast for MMM-CalendarExt3Agenda and other compatible modules.

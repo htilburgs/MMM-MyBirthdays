@@ -10,5 +10,10 @@
   "feedError": "Verjaardagsbronnen laden mislukt",
   "partialError": "Niet alle bronnen zijn bereikbaar; beschikbare gegevens worden getoond",
   "unsupportedRules": "Sommige herhaalregels worden niet ondersteund",
-  "unknownAge": "—"
+  "unknownAge": "—",
+  "today": "Vandaag!",
+  "ageUnitOne": "jaar",
+  "ageUnitOther": "jaar",
+  "dayUnitOne": "dag",
+  "dayUnitOther": "dagen"
 }

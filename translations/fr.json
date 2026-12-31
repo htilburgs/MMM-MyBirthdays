@@ -10,5 +10,10 @@
   "feedError": "Impossible de charger les sources d’anniversaires",
   "partialError": "Certaines sources sont indisponibles ; les données disponibles sont affichées",
   "unsupportedRules": "Certaines règles de répétition ne sont pas prises en charge",
-  "unknownAge": "—"
+  "unknownAge": "—",
+  "today": "Aujourd’hui !",
+  "ageUnitOne": "an",
+  "ageUnitOther": "ans",
+  "dayUnitOne": "jour",
+  "dayUnitOther": "jours"
 }
