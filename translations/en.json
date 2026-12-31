@@ -5,10 +5,10 @@
   "B_Days": "Days",
   "loading": "Loading birthdays…",
   "empty": "No upcoming birthdays",
-  "configError": "Invalid calendar configuration",
-  "notConfigured": "No iCal calendars configured",
-  "feedError": "Unable to load birthday calendars",
-  "partialError": "Some calendars are unavailable; showing available data",
+  "configError": "Invalid source configuration",
+  "notConfigured": "No birthday sources configured",
+  "feedError": "Unable to load birthday sources",
+  "partialError": "Some sources are unavailable; showing available data",
   "unsupportedRules": "Some recurrence rules are not supported",
   "unknownAge": "—"
 }

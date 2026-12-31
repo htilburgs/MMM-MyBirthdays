@@ -5,10 +5,10 @@
   "B_Days": "Dagen",
   "loading": "Verjaardagen laden…",
   "empty": "Geen aankomende verjaardagen",
-  "configError": "Ongeldige kalenderconfiguratie",
-  "notConfigured": "Geen iCal-kalenders ingesteld",
-  "feedError": "Verjaardagskalenders laden mislukt",
-  "partialError": "Niet alle kalenders zijn bereikbaar; beschikbare gegevens worden getoond",
+  "configError": "Ongeldige bronconfiguratie",
+  "notConfigured": "Geen verjaardagsbronnen ingesteld",
+  "feedError": "Verjaardagsbronnen laden mislukt",
+  "partialError": "Niet alle bronnen zijn bereikbaar; beschikbare gegevens worden getoond",
   "unsupportedRules": "Sommige herhaalregels worden niet ondersteund",
   "unknownAge": "—"
 }

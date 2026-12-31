@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0
+
+- Added optional read-only Apple iCloud Contacts (CardDAV) source, including contact-only mode.
+- Read actual vCard birth dates; retain unknown birth years (including Apple's omitted-year marker).
+- Give uniquely matching contact birthdays precedence over iCal duplicates; disable unsafe DTSTART year inference while Contacts is enabled.
+- Add private credentials-file validation, Apple-only HTTPS redirects, bounded XML/vCard processing and read-only discovery.
+- Retain the last successful source data in memory on temporary failures.
+- Add name format and leap-day settings, local connection diagnostic, translations and automated tests.
+
 ## 2.1.0
 
 - Configure iCal feeds directly in MagicMirror config.js, including alternate MM_CONFIG_FILE installations.

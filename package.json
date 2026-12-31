@@ -1,12 +1,13 @@
 {
   "name": "mmm-mybirthdays",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
-  "description": "MagicMirror\u00b2 module for birthdays from iCal calendars",
+  "description": "MagicMirror² module for birthdays from iCal calendars and iCloud Contacts",
   "license": "MIT",
   "scripts": {
     "test": "node --test",
-    "check": "node --check MMM-MyBirthdays.js && node --check node_helper.js && node --check lib/birthdays.js && node --check lib/ical.js && node --check lib/feeds.js && node --check lib/config.js"
+    "check": "node --check MMM-MyBirthdays.js && node --check node_helper.js && node --check lib/birthdays.js && node --check lib/ical.js && node --check lib/feeds.js && node --check lib/config.js && node --check lib/icloud.js && node --check lib/dav-xml.js && node --check lib/vcard.js && node --check scripts/check-icloud.js",
+    "test:icloud": "node scripts/check-icloud.js"
   },
   "engines": {
     "node": ">=20"

@@ -17,14 +17,14 @@ module.exports=NodeHelper.create({
                 configFile:process.env.MM_CONFIG_FILE
             });
             this.manager=new FeedManager(settings);
-            if (settings.calendars.length) {
+            if (settings.calendars.length || settings.icloudContacts?.enabled) {
                 this.refreshCalendars();
                 this.timer=setInterval(()=>this.refreshCalendars(),settings.refreshInterval);
                 if (this.timer.unref) this.timer.unref();
             }
-            console.log("[MMM-MyBirthdays] Configured iCal calendars: "+settings.calendars.length);
+            console.log("[MMM-MyBirthdays] Configured iCal calendars: "+settings.calendars.length+"; iCloud Contacts "+(settings.icloudContacts?.enabled?"enabled":"disabled"));
         } catch (_) {
-            console.error("[MMM-MyBirthdays] Invalid calendar configuration. Check MMM-MyBirthdays in MagicMirror config.js.");
+            console.error("[MMM-MyBirthdays] Invalid source configuration. Check MMM-MyBirthdays in MagicMirror config.js (no passwords in config.js).");
         }
     },
     stop() {
@@ -38,6 +38,7 @@ module.exports=NodeHelper.create({
             // Do not include source URLs in module notifications or logs.
             for (const state of this.manager.states) if (state.error)
                 console.warn("[MMM-MyBirthdays] Calendar refresh failed ("+state.error+").");
+            if (this.manager.contacts?.error) console.warn("[MMM-MyBirthdays] iCloud Contacts refresh failed ("+this.manager.contacts.error+").");
             if (!this.stopped) this.publish();
         } catch (_) {
             console.error("[MMM-MyBirthdays] Calendar refresh failed.");

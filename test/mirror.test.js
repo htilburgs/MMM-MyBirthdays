@@ -47,11 +47,11 @@ test("display re-requests and updates on rollover",()=>{
 test("missing config and temporary feed errors have translated status; partial data remains visible",()=>{
     const {mod,send}=mirror();
     send([],"notConfigured");
-    assert.equal(mod.dom.children[0].textContent,"Geen iCal-kalenders ingesteld");
+    assert.equal(mod.dom.children[0].textContent,"Geen verjaardagsbronnen ingesteld");
     send([],"feedError");
-    assert.equal(mod.dom.children[0].textContent,"Verjaardagskalenders laden mislukt");
+    assert.equal(mod.dom.children[0].textContent,"Verjaardagsbronnen laden mislukt");
     send([{name:"A",date:"2027-01-01",birthYear:null}],"partialError");
-    assert.match(mod.dom.children[0].textContent,/Niet alle kalenders/);
+    assert.match(mod.dom.children[0].textContent,/Niet alle bronnen/);
     assert.equal(rows(mod).length,1);
 });
 test("translation keys are consistent",()=>{
@@ -89,5 +89,37 @@ test("node helper reads only server configuration; socket sends data, not feed U
     assert.ok(sent.length>=1);
     assert.equal(JSON.stringify(sent).includes("secret-ics-token"),false);
     assert.equal(JSON.stringify(sent).includes("malicious.invalid"),false);
+    helper.stop();
+});
+test("node helper starts contact-only source without iCal URLs and never sends credential paths", async()=>{
+    const {createRequire}=require("node:module");
+    const filename=path.join(root,"node_helper.js");
+    const req=createRequire(filename);
+    const credentialsFile="/private/icloud.json";
+    let refreshes=0, intervals=0;
+    class FakeManager {
+        constructor(settings){assert.deepEqual(settings.calendars,[]);assert.equal(settings.icloudContacts.credentialsFile,credentialsFile);this.states=[];this.contacts={error:null};}
+        async refresh(){refreshes++;}
+        snapshot(){return {birthdays:[{name:"A",date:"2027-01-01",birthYear:2014}],daysAhead:366,status:"ready",unsupported:0};}
+    }
+    const context={
+        require(name){
+            if(name==="node_helper")return {create:object=>object};
+            if(name==="./lib/config.js")return {readMirrorConfig:()=>({calendars:[],icloudContacts:{enabled:true,credentialsFile},refreshInterval:3600000})};
+            if(name==="./lib/feeds.js")return {FeedManager:FakeManager};
+            return req(name);
+        },
+        module:{exports:{}},global:{},process:{env:{}},__dirname:root,console:{log(){},warn(){},error(){}},setInterval:()=>++intervals,clearInterval(){}
+    };
+    vm.runInNewContext(fs.readFileSync(filename,"utf8"),context);
+    const helper=context.module.exports;
+    const sent=[];
+    helper.sendSocketNotification=(name,payload)=>sent.push([name,payload]);
+    helper.start();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(refreshes,1);
+    assert.equal(intervals,1);
+    assert.equal(sent[0][1].birthdays[0].birthYear,2014);
+    assert.equal(JSON.stringify(sent).includes(credentialsFile),false);
     helper.stop();
 });

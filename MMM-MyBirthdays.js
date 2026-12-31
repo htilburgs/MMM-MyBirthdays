@@ -2,6 +2,7 @@
 Module.register("MMM-MyBirthdays", {
     defaults: {
         calendars: [],
+        icloudContacts: { enabled: false },
         refreshInterval: 3600000,
         daysAhead: 366,
         maxItems: 5,
@@ -94,8 +95,8 @@ Module.register("MMM-MyBirthdays", {
         const t = Object.assign({
             B_Name: "Name", B_Age: "Age", B_Date: "Birthdate", B_Days: "Days",
             loading: "Loading birthdays…", empty: "No upcoming birthdays",
-            configError: "Invalid calendar configuration", notConfigured: "No iCal calendars configured",
-            feedError: "Unable to load birthday calendars", partialError: "Some calendars are unavailable; showing available data",
+            configError: "Invalid source configuration", notConfigured: "No birthday sources configured",
+            feedError: "Unable to load birthday sources", partialError: "Some sources are unavailable; showing available data",
             unsupportedRules: "Some recurrence rules are not supported", unknownAge: "—"
         }, this.translations.en, this.translations[locale]);
 

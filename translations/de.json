@@ -5,10 +5,10 @@
   "B_Days": "Tage",
   "loading": "Geburtstage werden geladen…",
   "empty": "Keine bevorstehenden Geburtstage",
-  "configError": "Ungültige Kalenderkonfiguration",
-  "notConfigured": "Keine iCal-Kalender eingerichtet",
-  "feedError": "Geburtstagskalender konnten nicht geladen werden",
-  "partialError": "Einige Kalender sind nicht erreichbar; verfügbare Daten werden angezeigt",
+  "configError": "Ungültige Quellenkonfiguration",
+  "notConfigured": "Keine Geburtstagsquellen eingerichtet",
+  "feedError": "Geburtstagsquellen konnten nicht geladen werden",
+  "partialError": "Einige Quellen sind nicht erreichbar; verfügbare Daten werden angezeigt",
   "unsupportedRules": "Einige Wiederholungsregeln werden nicht unterstützt",
   "unknownAge": "—"
 }

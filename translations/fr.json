@@ -5,10 +5,10 @@
   "B_Days": "Jours",
   "loading": "Chargement des anniversaires…",
   "empty": "Aucun anniversaire à venir",
-  "configError": "Configuration de calendrier incorrecte",
-  "notConfigured": "Aucun calendrier iCal configuré",
-  "feedError": "Impossible de charger les calendriers d’anniversaires",
-  "partialError": "Certains calendriers sont indisponibles ; les données disponibles sont affichées",
+  "configError": "Configuration des sources incorrecte",
+  "notConfigured": "Aucune source d’anniversaires configurée",
+  "feedError": "Impossible de charger les sources d’anniversaires",
+  "partialError": "Certaines sources sont indisponibles ; les données disponibles sont affichées",
   "unsupportedRules": "Certaines règles de répétition ne sont pas prises en charge",
   "unknownAge": "—"
 }

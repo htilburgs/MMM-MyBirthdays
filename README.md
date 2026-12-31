@@ -1,9 +1,9 @@
 # MMM-MyBirthdays
 
-A MagicMirror² module showing upcoming birthdays from Apple iCloud, Google Calendar,
-or another iCalendar (.ics) feed. Calendar feeds are read-only: manage birthdays in
-your existing calendar, not a separate management page. Supports English, Dutch,
-German and French.
+A MagicMirror² module showing upcoming birthdays directly from Apple iCloud Contacts
+(CardDAV), Apple iCloud Calendar, Google Calendar, or another iCalendar (.ics) feed.
+All sources are read-only: manage birthdays in your existing contacts or calendar.
+Supports English, Dutch, German and French.
 
 ## Installation
 
@@ -16,7 +16,9 @@ git clone https://github.com/htilburgs/MMM-MyBirthdays.git
 cd MMM-MyBirthdays
 ```
 
-Node.js 20+ is required. There are no additional npm dependencies.
+Node.js 20+ is required. There are no additional npm dependencies. The CardDAV XML
+reader includes a vendored SAX parser with its own license and notice in
+`lib/vendor/sax/`.
 
 ### Updating from v1.0.0 or earlier
 
@@ -37,7 +39,8 @@ of the obsolete `public/` directory, `lib/store.js` and v1-only tests.
 
 Add the following to the `modules` array of `~/MagicMirror/config/config.js`.
 Replace the example URLs with your calendar links, and remove any unused entries.
-There is no separate configuration file.
+Calendar URLs are configured directly in config.js. For iCloud Contacts only, use
+a private credentials file as described below; never put the password in config.js.
 
 ```javascript
 {
@@ -45,6 +48,7 @@ There is no separate configuration file.
     position: "top_right",
     header: "Verjaardagen",
     config: {
+        icloudContacts: { enabled: false },
         calendars: [
             {
                 name: "Apple verjaardagen",
@@ -81,7 +85,7 @@ Restart MagicMirror after editing the config. The node helper reads the exported
 MagicMirror configuration from disk, including the alternate path specified by
 `MM_CONFIG_FILE`. It does not accept arbitrary source URLs over the socket.
 If more than one enabled MMM-MyBirthdays instance is present, the first enabled
-entry provides the shared calendar configuration; display options remain per instance.
+entry provides the shared source configuration; display options remain per instance.
 
 ### Display settings
 
@@ -104,7 +108,7 @@ entry provides the shared calendar configuration; display options remain per ins
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `refreshInterval` | 3600000 | Remote refresh in ms (5 minutes to 24 hours), shared across calendars. |
+| `refreshInterval` | 3600000 | Remote refresh in ms (5 minutes to 24 hours), shared across all sources. |
 | `daysAhead` | 366 | Number of days to look ahead (1–1827). |
 | `calendars` | [] | One or more sources, up to 10. |
 | `name` | Calendar N | Source label. |
@@ -113,7 +117,7 @@ entry provides the shared calendar configuration; display options remain per ins
 | `keywords` | ["birthday","verjaardag","jarig","geburtstag","anniversaire"] | Matching terms for mixed calendars. Category and common event-type metadata are also checked. |
 | `allDayOnly` | true | Use date-only events. Set false to also accept timed events using the date written in DTSTART. |
 | `cleanNames` | true | Trim common birthday prefixes/suffixes from event titles. |
-| `useStartYearAsBirthYear` | false | Enable only if event DTSTART contains the **actual** birth date, not the date when a calendar appointment was created. |
+| `useStartYearAsBirthYear` | false | Enable only if event DTSTART contains the **actual** birth date, not the date when a calendar appointment was created. Ignored when iCloud Contacts is enabled. |
 | `leapDayPolicy` | "calendar" | Respect source recurrence rules; choose "feb28" or "mar1" to use the chosen day in non-leap years for annual 29 February events. |
 
 The initial event date in an ordinary shared calendar is not necessarily a person's
@@ -127,6 +131,125 @@ the same calendar day and month are merged; contradictory ages remain unknown.
 built-in calendar module, entering secret iCal URLs directly in that configuration
 may expose them to authorized MagicMirror web clients. Never share your config
 publicly or commit private links to GitHub; restrict access to your MagicMirror.
+
+## Apple iCloud Contacts — setup for accurate ages
+
+An Apple iCal birthday event can contain the start year of a recurring calendar event
+rather than the actual birth year in the contact. Consequently subtraction from
+DTSTART can produce incorrect ages. Starting in v2.2.0, the module can read BDAY
+directly from Apple iCloud Contacts. A birthday without a year remains a dash,
+including Apple's year-omission marker and placeholder 1604. iCloud Contacts must
+be enabled for your Apple Account and the relevant contacts must be stored in iCloud,
+not only on a device or another contact account.
+
+### 1. Create a separate app-specific password
+
+Sign in at [account.apple.com](https://account.apple.com/), go to **Sign-In and Security**
+→ **App-Specific Passwords**, and generate a password for MagicMirror.
+Two-factor authentication is required. See
+[Apple's instructions](https://support.apple.com/en-us/102654).
+Do not use your primary Apple Account password.
+
+### 2. Store credentials privately on the Raspberry Pi
+
+Run as the same Linux user that runs MagicMirror (not sudo):
+
+```bash
+umask 077
+install -d -m 700 ~/.config/MMM-MyBirthdays
+nano ~/.config/MMM-MyBirthdays/icloud.json
+```
+
+Enter your own account and generated app-specific password in this JSON file:
+
+```json
+{
+    "username": "YOUR-APPLE-ACCOUNT",
+    "appSpecificPassword": "xxxx-xxxx-xxxx-xxxx"
+}
+```
+
+Save with Ctrl+O, Enter and exit with Ctrl+X, then set the file permissions:
+
+```bash
+chmod 600 ~/.config/MMM-MyBirthdays/icloud.json
+```
+
+Keep this file outside the MagicMirror installation and all web-served
+directories; do not share, upload, commit or paste its contents into chat.
+The file must be a regular file owned by the MagicMirror process user with
+no group/other access. An app-specific password is a secret account credential;
+while this module only uses read-only DAV methods, the credential itself is not
+necessarily restricted to read-only access. Revoke it from your Apple Account
+if it is no longer needed.
+
+### 3. Enable contacts in config.js
+
+Add or update these options inside the existing module's `config`:
+
+```javascript
+icloudContacts: {
+    enabled: true,
+    nameFormat: "given"
+},
+calendars: [],
+showAge: true,
+showUpcomingAge: true,
+```
+
+Keep other iCal calendar entries in `calendars` if desired. If all Apple birthdays
+are already available in Contacts, you can remove their birthday iCal feed from
+this module's calendars list while leaving your normal MagicMirror calendar
+configuration unchanged. When using both sources, contact data wins for an
+unambiguous matching full/given name and upcoming date, including an omitted birth
+year. Start-year age inference is disabled for all iCal feeds while Contacts is
+enabled, even if the contact connection fails. Explicit iCal birth years still
+work for other birthdays. Ambiguous names cannot reliably be matched across
+sources, and existing display deduplication can combine identical names/dates;
+use full names if needed.
+
+| Contacts setting | Default | Description |
+| --- | --- | --- |
+| `enabled` | false | Enable Apple iCloud Contacts. |
+| `nameFormat` | "full" | "full" displays the formatted contact name; "given" uses the first name when available. |
+| `leapDayPolicy` | "feb28" | For a 29 February birthday in non-leap years: "feb28", "mar1", or "calendar" (skip non-leap years). |
+| `addressBooks` | [] | All discovered iCloud address books; optionally select exact display names. |
+| `credentialsFile` | ~/.config/MMM-MyBirthdays/icloud.json | Optional absolute path to a private file outside any web-served directory. |
+
+### 4. Verify the connection
+
+```bash
+cd ~/MagicMirror/modules/MMM-MyBirthdays
+npm run test:icloud
+```
+
+This reports the number of birthdays, with and without birth years. To inspect
+particular contacts locally, you may optionally add names:
+
+```bash
+npm run test:icloud -- Dunya Joop
+```
+
+Only matching names and birth dates are printed in this optional mode. Keep
+that output private. No password, Apple account, contact ID, or raw vCard
+is printed. If the check reports DAV_HTTP_401, verify your Apple Account
+and app-specific password; for a credentials-file error verify the location,
+file owner and permissions. If a valid account returns no contacts, check
+that your contacts are actually synced to iCloud. Restart MagicMirror after
+the configuration change.
+
+### Contacts privacy and compatibility
+
+The module authenticates only to the allowed Apple CardDAV HTTPS hosts,
+follows only trusted Apple CardDAV redirects, and uses PROPFIND and REPORT
+to discover and read address books. It never writes to iCloud. It requests
+only the contact name, birthday and UID (used to derive a hashed identifier);
+if a server does not support partial data requests, it can return complete
+vCards, whose other fields are discarded by the module. Raw contact data is
+not written to disk. Normalized birthday records and the last successful
+snapshot are kept in process memory; names and birthdays are sent to the
+MagicMirror display. The iCloud connection must be tested on your installation.
+Changes to Apple server behavior may affect compatibility.
 
 ### Updating from v2.0.0
 
@@ -158,7 +281,7 @@ no suitable link is available. See [Apple's calendar-sharing instructions](https
 4. Save it in the module's config in config.js. Never publish this address.
 
 If Google does not offer a secret iCal address for the built-in birthdays calendar,
-this module cannot access that contact data directly; use a shareable calendar with
+this module cannot access Google Contacts directly; use a shareable calendar with
 birthday events instead. See [Google's iCal instructions](https://support.google.com/calendar/answer/37648).
 
 ## Behaviour and supported iCalendar format
@@ -198,9 +321,11 @@ npm audit --omit=dev
 
 Tests include synthetic iCal examples, recurrence and exception dates, a real local
 HTTP server, config.js and alternate config loading, security restrictions, outage behaviour, and a mocked MagicMirror
-frontend/backend. Live Apple and Google feeds and the installed MagicMirror UI
-should be verified with your own calendar URLs.
+frontend/backend. CardDAV tests use mocked responses and check discovery, XML/vCard
+parsing, source precedence, credential-file permissions, redirects, stale data and
+unknown ages. Live iCloud Contacts, Apple and Google feeds and the installed
+MagicMirror UI should be verified on your own system.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Vendored SAX: see the accompanying license and notice.
