@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MyBirthdays</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="birthdays.js"></script>
+    <script defer src="script.js"></script>
+</head>
+<body>
+    <main>
+        <header class="page-header">
+            <h1 id="page-title">Manage birthdays</h1>
+            <button type="button" class="secondary" id="logout" hidden>Lock</button>
+        </header>
+        <p id="status" role="status" aria-live="polite"></p>
+        <section id="login-panel" class="panel">
+            <form id="login-form">
+                <label for="key" id="key-label">Admin key</label>
+                <input id="key" name="key" type="password" autocomplete="off" spellcheck="false" required>
+                <button id="login-button" type="submit">Unlock</button>
+            </form>
+            <p class="muted" id="key-hint">Find the key in ~/.config/MMM-MyBirthdays/admin-token on the MagicMirror server.</p>
+        </section>
+        <section id="editor-panel" hidden>
+            <section class="panel">
+                <h2 id="editor-heading">Add birthday</h2>
+                <form id="birthday-form">
+                    <div class="field">
+                        <label for="name" id="name-label">Name</label>
+                        <input id="name" name="name" required maxlength="120" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="birthdate" id="date-label">Birthdate</label>
+                        <input id="birthdate" name="birthdate" required type="date" min="0001-01-01">
+                    </div>
+                    <button id="save-button" type="submit">Add</button>
+                    <button id="cancel-button" type="button" class="secondary" hidden>Cancel</button>
+                </form>
+            </section>
+            <section class="panel list-panel">
+                <div class="toolbar">
+                    <div class="field search-field">
+                        <label for="search" id="search-label">Search</label>
+                        <input id="search" type="search" autocomplete="off">
+                    </div>
+                    <button id="reload" type="button" class="secondary">Refresh</button>
+                    <p id="count" class="muted"></p>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col" id="col-name">Name</th>
+                                <th scope="col" id="col-age">Age</th>
+                                <th scope="col" id="col-date">Birthdate</th>
+                                <th scope="col" id="col-days">Days</th>
+                                <th scope="col" id="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list"></tbody>
+                    </table>
+                </div>
+                <p id="empty" class="muted" hidden></p>
+            </section>
+        </section>
+    </main>
+</body>
+</html>

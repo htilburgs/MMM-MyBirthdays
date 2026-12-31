@@ -1,41 +1,41 @@
-.birthdays-table {
+.MMM-MyBirthdays .mybirthdays-content {
+    line-height: 1.25;
+}
+.MMM-MyBirthdays .mybirthdays-table {
     border-collapse: collapse;
     width: 100%;
     margin-top: 10px;
     table-layout: auto;
+    font-size: inherit;
 }
-
-.birthdays-table th, .birthdays-table td {
+.MMM-MyBirthdays .mybirthdays-table th,
+.MMM-MyBirthdays .mybirthdays-table td {
     padding: 4px 8px;
     text-align: left;
-    font-size: 16px;
-    line-height: 1.2;
+    line-height: inherit;
+    font-size: inherit;
 }
-
-.birthdays-table th {
+.MMM-MyBirthdays .mybirthdays-table th {
     font-weight: bold;
+    color: var(--color-text-bright, white);
     background-color: transparent;
-    color: white;
 }
-
-.birthdays-table th:nth-child(1),
-.birthdays-table td:nth-child(1) { width: 40%; }
-
-.birthdays-table th:nth-child(2),
-.birthdays-table td:nth-child(2) { width: 15%; }
-
-.birthdays-table th:nth-child(3),
-.birthdays-table td:nth-child(3) { width: 30%; }
-
-.birthdays-table th:nth-child(4),
-.birthdays-table td:nth-child(4) { width: 15%; text-align: right; }
-
-.birthdays-table td {
-    word-break: break-word;
+.MMM-MyBirthdays .mybirthdays-name {
+    overflow-wrap: anywhere;
 }
-
-/* First upcoming birthday always highlighted */
-.upcoming {
-    color: #ffd700;
+.MMM-MyBirthdays .mybirthdays-table .mybirthdays-age,
+.MMM-MyBirthdays .mybirthdays-table .mybirthdays-days {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.MMM-MyBirthdays .mybirthdays-date {
+    white-space: nowrap;
+}
+.MMM-MyBirthdays .mybirthdays-upcoming {
+    color: var(--mybirthdays-highlight, #ffd700);
     font-weight: bold;
+}
+.MMM-MyBirthdays .mybirthdays-message {
+    padding: 4px 8px;
 }
