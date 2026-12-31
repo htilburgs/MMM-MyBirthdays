@@ -9,18 +9,19 @@ const root=path.join(__dirname,"..");
 function element(tag) {
     return {tag,children:[],textContent:"",style:{setProperty(){}},classList:{names:[],add(v){this.names.push(v);}},appendChild(el){this.children.push(el);}};
 }
-function mirror() {
-    let mod,callback,date=new Date(2026,11,31,12),requests=[];
+function mirror(overrides={}) {
+    let mod,callback,date=new Date(2026,11,31,12),requests=[],notifications=[];
     vm.runInNewContext(fs.readFileSync(path.join(root,"MMM-MyBirthdays.js"),"utf8"),{
         Module:{register(name,def){mod=def;}},MyBirthdaysCalendar:{...C,todayParts:()=>C.todayParts(date)},config:{language:"nl"},
         window:{},document:{createElement:element},setInterval(fn){callback=fn;return 1;},clearInterval(){},console
     });
-    mod.config={...mod.defaults};
+    mod.config={...mod.defaults,...overrides};
     mod.sendSocketNotification=(name,payload)=>requests.push([name,payload]);
+    mod.sendNotification=(name,payload)=>notifications.push([name,payload]);
     mod.updateDom=()=>mod.dom=mod.getDom();
     mod.start();
-    const send=(birthdays,status="ready")=>mod.socketNotificationReceived("BIRTHDAYS_LOADED",{birthdays,status,translations:{nl:require("../translations/nl.json")}});
-    return {mod,send,requests,tick:()=>callback(),setDate:newDate=>date=newDate};
+    const send=(birthdays,status="ready",daysAhead=366)=>mod.socketNotificationReceived("BIRTHDAYS_LOADED",{birthdays,status,daysAhead,translations:{nl:require("../translations/nl.json")}});
+    return {mod,send,requests,notifications,tick:()=>callback(),setDate:newDate=>date=newDate};
 }
 function rows(mod) {
     const table=mod.dom.children.find(x=>x.tag==="table");
@@ -122,4 +123,59 @@ test("node helper starts contact-only source without iCal URLs and never sends c
     assert.equal(sent[0][1].birthdays[0].birthYear,2014);
     assert.equal(JSON.stringify(sent).includes(credentialsFile),false);
     helper.stop();
+});
+test("calendar broadcast is opt-in and not limited by maxItems",()=>{
+    const input=[{name:"A",date:"2026-12-31",birthYear:2000},{name:"B",date:"2027-01-01",birthYear:null}];
+    const off=mirror();
+    off.send(input);
+    assert.equal(off.notifications.length,0);
+    const on=mirror({broadcastCalendarEvents:true,maxItems:1});
+    on.send(input);
+    assert.equal(rows(on.mod).length,1);
+    assert.equal(on.notifications.length,1);
+    assert.equal(on.notifications[0][0],"CALENDAR_EVENTS");
+    assert.deepEqual(on.notifications[0][1].map(e=>e.title),["A (26)","B"]);
+    assert.ok(on.notifications[0][1].every(e=>e.calendarName==="Verjaardagen"&&e.fullDayEvent));
+});
+test("ready snapshot is replayed after DOM creation; stale events are cleared on empty snapshot",()=>{
+    const {mod,send,notifications}=mirror({broadcastCalendarEvents:true});
+    send([{name:"A",date:"2026-12-31",birthYear:null}]);
+    mod.notificationReceived("DOM_OBJECTS_CREATED");
+    assert.equal(notifications.length,2);
+    assert.deepEqual(notifications[0][1],notifications[1][1]);
+    send([]);
+    assert.equal(notifications[2][1].length,0);
+    send([{name:"B",date:"2027-01-01",birthYear:null}],"partialError");
+    assert.equal(notifications[3][1][0].title,"B");
+    send([],"feedError");
+    assert.equal(notifications[4][1].length,0);
+});
+test("suspended or headless module continues publishing; rollover removes yesterday",()=>{
+    const {mod,send,notifications,requests,tick,setDate}=mirror({broadcastCalendarEvents:true,maxItems:0});
+    mod.suspend();
+    send([{name:"A",date:"2026-12-31",birthYear:2000},{name:"B",date:"2027-01-01",birthYear:null}]);
+    assert.equal(notifications[0][1].length,2);
+    setDate(new Date(2027,0,1,1));
+    tick();
+    assert.equal(notifications[1][1].length,1);
+    assert.equal(notifications[1][1][0].title,"B");
+    assert.equal(notifications[1][1][0].today,true);
+    assert.equal(requests.length,2);
+    mod.resume();
+    assert.equal(notifications[2][1][0].title,"B");
+    send([{name:"Next",date:"2027-01-02",birthYear:2014}]);
+    assert.equal(notifications[3][1][0].title,"Next (13)");
+});
+test("a runtime setting change clears an already-published source; other senders stay separate",()=>{
+    const {mod,send,notifications}=mirror({broadcastCalendarEvents:true,calendarName:"Family"});
+    // Model CX3A's documented per-sender snapshots and calendarSet selection.
+    const pool=new Map([["calendar",[{title:"Work",calendarName:"Work"}]]]);
+    mod.sendNotification=(name,payload)=>{if(name==="CALENDAR_EVENTS")pool.set("MMM-MyBirthdays",payload);};
+    send([{name:"A",date:"2027-01-01",birthYear:2000}]);
+    const select=()=>[...pool.values()].flat().filter(e=>["Work","Family"].includes(e.calendarName)).map(e=>e.title);
+    assert.deepEqual(select(),["Work","A (27)"]);
+    mod.config.broadcastCalendarEvents=false;
+    send([{name:"B",date:"2027-01-02",birthYear:2000}]);
+    assert.deepEqual(select(),["Work"]);
+    assert.equal(notifications.length,0);
 });

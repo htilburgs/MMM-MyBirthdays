@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0
+
+- Added optional MagicMirror `CALENDAR_EVENTS` broadcast for MMM-CalendarExt3Agenda and other compatible modules.
+- Added calendar name, colour, symbol and age-in-title settings.
+- Broadcast all upcoming occurrences within the configured horizon, including today, independently of table limits.
+- Use local all-day timestamps across daylight-saving changes, refresh recipients on startup and rollover, and replace deleted events with empty snapshots.
+- Keep publishing while hidden; add scoped CX3A styling for coloured birthday titles and cake icons.
+- Add broadcast tests and configuration instructions.
+
 ## 2.2.0
 
 - Added optional read-only Apple iCloud Contacts (CardDAV) source, including contact-only mode.

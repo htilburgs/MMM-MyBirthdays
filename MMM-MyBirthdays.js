@@ -14,6 +14,11 @@ Module.register("MMM-MyBirthdays", {
         highlightUpcoming: true,
         highlightColor: "#ffd700",
         birthdayIcon: "🎂",
+        broadcastCalendarEvents: false,
+        calendarName: "Verjaardagen",
+        calendarColor: "#32cd32",
+        calendarSymbol: "birthday-cake",
+        calendarShowAge: true,
         fontSize: "16px",
         updateInterval: 60000,
         language: null
@@ -34,7 +39,9 @@ Module.register("MMM-MyBirthdays", {
         this.sourceStatus = "loading";
         this.daysAhead = 366;
         this.unsupported = 0;
-        this.lastDay = null;
+        this.lastDay = MyBirthdaysCalendar.iso(MyBirthdaysCalendar.todayParts());
+        this.isSuspended = false;
+        this.hasBroadcast = false;
         this.requestedAt = null;
         this.requestData();
         this.startTimer();
@@ -61,19 +68,64 @@ Module.register("MMM-MyBirthdays", {
         this.timer = setInterval(() => {
             const day = MyBirthdaysCalendar.iso(MyBirthdaysCalendar.todayParts());
             // Recompute dates on rollover, and periodically recover from a missed socket message.
-            if (day !== this.lastDay) { this.updateDom(); this.requestData(); }
+            if (day !== this.lastDay) {
+                this.lastDay = day;
+                this.broadcastBirthdays();
+                if (!this.isSuspended) this.updateDom();
+                this.requestData();
+            }
             else if (!this.loaded || Date.now() - this.requestedAt >= 300000) this.requestData();
         }, interval);
     },
 
     suspend() {
-        clearInterval(this.timer);
+        this.isSuspended = true;
+        // A hidden module may still be a calendar data source.
+        if (this.config.broadcastCalendarEvents !== true) clearInterval(this.timer);
     },
 
     resume() {
+        this.isSuspended = false;
+        this.broadcastBirthdays();
         this.requestData();
         this.updateDom();
         this.startTimer();
+    },
+
+    broadcastBirthdays() {
+        if (this.config.broadcastCalendarEvents !== true) {
+            // If a runtime config change disables a previously published source,
+            // remove its events from recipients' pools.
+            if (this.hasBroadcast) {
+                this.sendNotification("CALENDAR_EVENTS", []);
+                this.hasBroadcast = false;
+            }
+            return;
+        }
+        if (!this.loaded) return;
+        const C = MyBirthdaysCalendar;
+        const events = ["ready", "partialError"].includes(this.sourceStatus)
+            ? C.calendarEvents(this.birthdays, C.todayParts(), {
+                daysAhead:this.daysAhead,
+                language:this.displayLanguage(),
+                calendarName:this.config.calendarName,
+                calendarColor:this.config.calendarColor,
+                calendarSymbol:this.config.calendarSymbol,
+                calendarShowAge:this.config.calendarShowAge
+            })
+            : [];
+        // Never limit this snapshot by maxItems; recipients apply their own
+        // calendarSet and date range. An empty array also clears deleted events.
+        this.sendNotification("CALENDAR_EVENTS", events);
+        this.hasBroadcast = true;
+    },
+
+    notificationReceived(notification) {
+        // Replay an early snapshot when other modules' DOMs have been created.
+        if (notification === "DOM_OBJECTS_CREATED" && this.config.broadcastCalendarEvents === true) {
+            this.broadcastBirthdays();
+            if (!this.loaded) this.requestData();
+        }
     },
 
     socketNotificationReceived(notification, payload) {
@@ -84,7 +136,9 @@ Module.register("MMM-MyBirthdays", {
         this.sourceStatus = payload.status || "loading";
         this.daysAhead = payload.daysAhead || 366;
         this.unsupported = Number(payload.unsupported) || 0;
-        this.updateDom();
+        this.lastDay = MyBirthdaysCalendar.iso(MyBirthdaysCalendar.todayParts());
+        this.broadcastBirthdays();
+        if (!this.isSuspended) this.updateDom();
     },
 
     getDom() {

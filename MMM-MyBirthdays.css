@@ -39,3 +39,22 @@
 .MMM-MyBirthdays .mybirthdays-message {
     padding: 4px 8px;
 }
+
+/* Optional broadcast styling: only this module's synthetic birthday events.
+   CX3A normally hides symbols and uses a coloured background for full days. */
+.CX3A .event.X-MYBIRTHDAYS,
+.CX3A .cellBody .fullday .event.X-MYBIRTHDAYS {
+    background-color: transparent;
+}
+.CX3A .event.X-MYBIRTHDAYS .headline .title,
+.CX3A .cellBody .fullday .event.X-MYBIRTHDAYS .headline .title {
+    color: var(--calendarColor, #32cd32);
+}
+.CX3A .cellBody .fullday .event.X-MYBIRTHDAYS .headline .symbol:not(.noSymbol),
+.CX3A .cellBody .fullday .event.X-MYBIRTHDAYS .headline .symbol:not(.noSymbol) i,
+.CX3A .cellBody .fullday .event.X-MYBIRTHDAYS .headline .symbol:not(.noSymbol) svg {
+    display: inline-block;
+}
+.CX3A .event.X-MYBIRTHDAYS .headline .symbol {
+    color: var(--calendarColor, #32cd32);
+}

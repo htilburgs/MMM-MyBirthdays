@@ -3,7 +3,8 @@
 A MagicMirror² module showing upcoming birthdays directly from Apple iCloud Contacts
 (CardDAV), Apple iCloud Calendar, Google Calendar, or another iCalendar (.ics) feed.
 All sources are read-only: manage birthdays in your existing contacts or calendar.
-Supports English, Dutch, German and French.
+Supports English, Dutch, German and French. An optional calendar broadcast lets
+MMM-CalendarExt3Agenda and other compatible calendar modules show the same birthdays.
 
 ## Installation
 
@@ -74,6 +75,11 @@ a private credentials file as described below; never put the password in config.
         highlightUpcoming: true,
         highlightColor: "#ffd700",
         birthdayIcon: "🎂",
+        broadcastCalendarEvents: false,
+        calendarName: "Verjaardagen",
+        calendarColor: "#32cd32",
+        calendarSymbol: "birthday-cake",
+        calendarShowAge: true,
         fontSize: "16px",
         updateInterval: 60000,
         language: null
@@ -103,6 +109,74 @@ entry provides the shared source configuration; display options remain per insta
 | `fontSize` | `"16px"` | CSS font size or pixels. |
 | `updateInterval` | `60000` | Day-change check (1–60 seconds); the client also refreshes its snapshot every five minutes. |
 | `language` | `null` | Use MagicMirror language, or set en/nl/de/fr. |
+
+## Integration with MMM-CalendarExt3Agenda (v2.3.0+)
+
+Enable the following settings inside the existing MMM-MyBirthdays module's
+`config` in MagicMirror's config.js. Keep the existing iCloud and iCal
+settings:
+
+```javascript
+broadcastCalendarEvents: true,
+calendarName: "Verjaardagen",
+calendarColor: "#32cd32",
+calendarSymbol: "birthday-cake",
+calendarShowAge: true,
+```
+
+Add the same calendar name to the existing MMM-CalendarExt3Agenda module's
+`config.calendarSet`. For example:
+
+```javascript
+calendarSet: ["Harm", "Werk", "Angelique", "Verjaardagen"],
+useSymbol: true,
+```
+
+Do not replace unrelated agenda settings. If `calendarSet` is empty, the agenda
+already accepts every calendar. Keep its default `eventNotification` of
+`"CALENDAR_EVENTS"`. No extra default-calendar iCal entry is necessary:
+MMM-MyBirthdays itself sends the events as a MagicMirror notification.
+
+| Broadcast setting | Default | Description |
+| --- | --- | --- |
+| `broadcastCalendarEvents` | false | Enable opt-in `CALENDAR_EVENTS` notifications. |
+| `calendarName` | "Verjaardagen" | Calendar name to include in the receiving module's calendarSet. Use a unique name. |
+| `calendarColor` | "#32cd32" | Event colour; use a CSS colour (e.g. "green" or a hex colour). |
+| `calendarSymbol` | "birthday-cake" | Font Awesome icon without the fa- prefix; a list of icons is supported. Use [] for no icon. |
+| `calendarShowAge` | true | Append the age reached on that birthday to the event title when known; otherwise show only the name. Independent of the table's display settings. |
+
+Birthdays are broadcast as all-day events from local midnight to the next
+local midnight, with the appropriate daylight-saving-time duration. Every
+valid occurrence in the configured `daysAhead` range is included, not just
+the table's `maxItems`. The current day is included; past birthdays are not
+broadcast. The agenda chooses which dates to show via its own settings
+(e.g. `startDayIndex`, `endDayIndex`). If you want only the calendar
+integration, you can omit the MMM-MyBirthdays `position` setting and keep the
+module enabled. It continues publishing while suspended as a calendar source.
+
+The event payload carries the configured colour, symbol and calendar name.
+Scoped stylesheet rules deliberately target this module's event class
+`X-MYBIRTHDAYS` in CX3A: the title and icon use the calendar colour, and a
+full-day birthday's background is transparent so the icon remains visible.
+The current CX3A documentation describes the event's calendar and class
+selectors. Older/customized agenda versions or custom.css may override these
+rules or use different markup, so visual integration should be verified on
+your mirror. If needed, use the agenda's `.calendar_Verjaardagen` class to
+target this calendar in custom.css.
+
+Example titles: `Dunya (13)` if the birth year 2014 is present for her 2027
+birthday, or `Joop` if no birth year is known. The birthday table still shows a
+dash when the birth year is unknown. The broadcast contains display titles,
+dates and presentation metadata, not URLs, credentials, raw contact data or
+birth years. As with other calendar broadcasts, any MagicMirror module can
+receive this display information when broadcasting is enabled.
+
+If the same birthdays are independently supplied by the built-in calendar or
+another module, they may appear twice because the titles need not be identical.
+Remove the redundant birthday calendar from the agenda's calendarSet or
+filter its birthday events in the agenda, while retaining the other calendars
+you want to see. See [MMM-CalendarExt3Agenda's documentation](https://github.com/MMRIZE/MMM-CalendarExt3Agenda)
+for calendarSet, notification and event styling options.
 
 ### Calendar settings
 
@@ -323,7 +397,9 @@ Tests include synthetic iCal examples, recurrence and exception dates, a real lo
 HTTP server, config.js and alternate config loading, security restrictions, outage behaviour, and a mocked MagicMirror
 frontend/backend. CardDAV tests use mocked responses and check discovery, XML/vCard
 parsing, source precedence, credential-file permissions, redirects, stale data and
-unknown ages. Live iCloud Contacts, Apple and Google feeds and the installed
+unknown ages. The calendar broadcast tests check all-day local date boundaries,
+multiple occurrences, independent table limits, opt-in and empty snapshots,
+rollover, suspension and simulated agenda recipient selection. Live iCloud Contacts, Apple and Google feeds and the installed
 MagicMirror UI should be verified on your own system.
 
 ## License
