@@ -1,12 +1,14 @@
 {
   "name": "mmm-mybirthdays",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "MagicMirror² module for upcoming birthdays with local management",
+  "description": "MagicMirror\u00b2 module for birthdays from iCal calendars",
   "license": "MIT",
   "scripts": {
     "test": "node --test",
-    "check": "node --check MMM-MyBirthdays.js && node --check node_helper.js && node --check lib/birthdays.js && node --check lib/store.js && node --check public/script.js"
+    "check": "node --check MMM-MyBirthdays.js && node --check node_helper.js && node --check lib/birthdays.js && node --check lib/ical.js && node --check lib/feeds.js && node --check lib/config.js"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

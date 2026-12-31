@@ -1,0 +1,93 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const C=require("../lib/birthdays.js");
+const root=path.join(__dirname,"..");
+function element(tag) {
+    return {tag,children:[],textContent:"",style:{setProperty(){}},classList:{names:[],add(v){this.names.push(v);}},appendChild(el){this.children.push(el);}};
+}
+function mirror() {
+    let mod,callback,date=new Date(2026,11,31,12),requests=[];
+    vm.runInNewContext(fs.readFileSync(path.join(root,"MMM-MyBirthdays.js"),"utf8"),{
+        Module:{register(name,def){mod=def;}},MyBirthdaysCalendar:{...C,todayParts:()=>C.todayParts(date)},config:{language:"nl"},
+        window:{},document:{createElement:element},setInterval(fn){callback=fn;return 1;},clearInterval(){},console
+    });
+    mod.config={...mod.defaults};
+    mod.sendSocketNotification=(name,payload)=>requests.push([name,payload]);
+    mod.updateDom=()=>mod.dom=mod.getDom();
+    mod.start();
+    const send=(birthdays,status="ready")=>mod.socketNotificationReceived("BIRTHDAYS_LOADED",{birthdays,status,translations:{nl:require("../translations/nl.json")}});
+    return {mod,send,requests,tick:()=>callback(),setDate:newDate=>date=newDate};
+}
+function rows(mod) {
+    const table=mod.dom.children.find(x=>x.tag==="table");
+    const body=table.children.find(x=>x.tag==="tbody");
+    return body.children.map(row=>row.children.map(cell=>cell.textContent));
+}
+test("MagicMirror shows dates, countdown, unknown age, cake and safe names",()=>{
+    const {mod,send,requests}=mirror();
+    assert.deepEqual(requests[0],["LOAD_BIRTHDAYS",undefined]);
+    send([{name:"<b>Anne</b>",date:"2026-12-31",birthYear:null},{name:"Peter",date:"2027-01-01",birthYear:1980}]);
+    assert.deepEqual(rows(mod),[["<b>Anne</b>","—","31 december","🎂"],["Peter","47","01 januari","1"]]);
+    mod.config.showAge=false;
+    mod.config.maxItems=1;
+    mod.updateDom();
+    assert.deepEqual(rows(mod),[["<b>Anne</b>","31 december","🎂"]]);
+});
+test("display re-requests and updates on rollover",()=>{
+    const {mod,send,requests,tick,setDate}=mirror();
+    send([{name:"Peter",date:"2027-01-01",birthYear:1980}]);
+    setDate(new Date(2027,0,1,0,0));tick();
+    assert.equal(rows(mod)[0][3],"🎂");
+    assert.equal(requests.length,2);
+});
+test("missing config and temporary feed errors have translated status; partial data remains visible",()=>{
+    const {mod,send}=mirror();
+    send([],"notConfigured");
+    assert.equal(mod.dom.children[0].textContent,"Geen iCal-kalenders ingesteld");
+    send([],"feedError");
+    assert.equal(mod.dom.children[0].textContent,"Verjaardagskalenders laden mislukt");
+    send([{name:"A",date:"2027-01-01",birthYear:null}],"partialError");
+    assert.match(mod.dom.children[0].textContent,/Niet alle kalenders/);
+    assert.equal(rows(mod).length,1);
+});
+test("translation keys are consistent",()=>{
+    const base=Object.keys(require("../translations/en.json")).sort();
+    for(const lang of C.LANGUAGES) assert.deepEqual(Object.keys(require("../translations/"+lang+".json")).sort(),base);
+});
+test("node helper reads only server configuration; socket sends data, not feed URLs", async()=>{
+    const {createRequire}=require("node:module");
+    const filename=path.join(root,"node_helper.js");
+    const req=createRequire(filename);
+    const secret="https://example.invalid/secret-ics-token";
+    let refreshes=0;
+    class FakeManager {
+        constructor(settings){assert.equal(settings.calendars[0].url,secret);this.states=[];}
+        async refresh(){refreshes++;}
+        snapshot(){return {birthdays:[{name:"A",date:"2027-01-01",birthYear:null}],daysAhead:366,status:"ready",unsupported:0};}
+    }
+    const context={
+        require(name){
+            if(name==="node_helper")return {create:object=>object};
+            if(name==="./lib/config.js")return {readMirrorConfig:()=>({calendars:[{url:secret}],refreshInterval:3600000})};
+            if(name==="./lib/feeds.js")return {FeedManager:FakeManager};
+            return req(name);
+        },
+        module:{exports:{}}, global:{}, process:{env:{}}, __dirname:root, console:{log(){},warn(){},error(){}},setInterval:()=>1,clearInterval(){}
+    };
+    vm.runInNewContext(fs.readFileSync(filename,"utf8"),context);
+    const helper=context.module.exports;
+    const sent=[];
+    helper.sendSocketNotification=(name,payload)=>sent.push([name,payload]);
+    helper.start();
+    await new Promise(resolve=>setImmediate(resolve));
+    helper.socketNotificationReceived("LOAD_BIRTHDAYS",{url:"http://malicious.invalid/"});
+    assert.equal(refreshes,1);
+    assert.ok(sent.length>=1);
+    assert.equal(JSON.stringify(sent).includes("secret-ics-token"),false);
+    assert.equal(JSON.stringify(sent).includes("malicious.invalid"),false);
+    helper.stop();
+});

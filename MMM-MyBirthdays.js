@@ -1,6 +1,9 @@
 /* global Module, MyBirthdaysCalendar */
 Module.register("MMM-MyBirthdays", {
     defaults: {
+        calendars: [],
+        refreshInterval: 3600000,
+        daysAhead: 366,
         maxItems: 5,
         showColumnHeaders: true,
         showAge: true,
@@ -12,7 +15,6 @@ Module.register("MMM-MyBirthdays", {
         birthdayIcon: "🎂",
         fontSize: "16px",
         updateInterval: 60000,
-        leapDayPolicy: "feb28",
         language: null
     },
 
@@ -28,7 +30,9 @@ Module.register("MMM-MyBirthdays", {
         this.birthdays = [];
         this.translations = {};
         this.loaded = false;
-        this.failed = false;
+        this.sourceStatus = "loading";
+        this.daysAhead = 366;
+        this.unsupported = 0;
         this.lastDay = null;
         this.requestedAt = null;
         this.requestData();
@@ -46,11 +50,7 @@ Module.register("MMM-MyBirthdays", {
 
     requestData() {
         this.requestedAt = Date.now();
-        this.sendSocketNotification("LOAD_BIRTHDAYS", {
-            mirrorLanguage: this.mirrorLanguage(),
-            leapDayPolicy: this.config.leapDayPolicy,
-            showUpcomingAge: this.config.showUpcomingAge
-        });
+        this.sendSocketNotification("LOAD_BIRTHDAYS");
     },
 
     startTimer() {
@@ -60,8 +60,8 @@ Module.register("MMM-MyBirthdays", {
         this.timer = setInterval(() => {
             const day = MyBirthdaysCalendar.iso(MyBirthdaysCalendar.todayParts());
             // Recompute dates on rollover, and periodically recover from a missed socket message.
-            if (day !== this.lastDay) this.updateDom();
-            if (!this.loaded || this.failed || Date.now() - this.requestedAt >= 300000) this.requestData();
+            if (day !== this.lastDay) { this.updateDom(); this.requestData(); }
+            else if (!this.loaded || Date.now() - this.requestedAt >= 300000) this.requestData();
         }, interval);
     },
 
@@ -76,15 +76,13 @@ Module.register("MMM-MyBirthdays", {
     },
 
     socketNotificationReceived(notification, payload) {
-        if (notification !== "BIRTHDAYS_LOADED" && notification !== "BIRTHDAYS_ERROR") return;
-        if (payload && payload.translations && typeof payload.translations === "object") this.translations = payload.translations;
-        if (notification === "BIRTHDAYS_LOADED" && payload && Array.isArray(payload.birthdays)) {
-            this.birthdays = payload.birthdays;
-            this.loaded = true;
-            this.failed = false;
-        } else {
-            this.failed = true;
-        }
+        if (notification !== "BIRTHDAYS_LOADED" || !payload || !Array.isArray(payload.birthdays)) return;
+        if (payload.translations && typeof payload.translations === "object") this.translations = payload.translations;
+        this.birthdays = payload.birthdays;
+        this.loaded = true;
+        this.sourceStatus = payload.status || "loading";
+        this.daysAhead = payload.daysAhead || 366;
+        this.unsupported = Number(payload.unsupported) || 0;
         this.updateDom();
     },
 
@@ -95,7 +93,10 @@ Module.register("MMM-MyBirthdays", {
         this.lastDay = C.iso(today);
         const t = Object.assign({
             B_Name: "Name", B_Age: "Age", B_Date: "Birthdate", B_Days: "Days",
-            loading: "Loading birthdays…", empty: "No birthdays", storageError: "Unable to load birthdays"
+            loading: "Loading birthdays…", empty: "No upcoming birthdays",
+            configError: "Invalid calendar configuration", notConfigured: "No iCal calendars configured",
+            feedError: "Unable to load birthday calendars", partialError: "Some calendars are unavailable; showing available data",
+            unsupportedRules: "Some recurrence rules are not supported", unknownAge: "—"
         }, this.translations.en, this.translations[locale]);
 
         const wrapper = document.createElement("div");
@@ -108,17 +109,22 @@ Module.register("MMM-MyBirthdays", {
             line.textContent = value;
             wrapper.appendChild(line);
         };
-        if (this.failed) message(t.storageError);
-        if (!this.loaded) {
-            if (!this.failed) message(t.loading);
+        if (!this.loaded || this.sourceStatus === "loading") {
+            message(t.loading);
             return wrapper;
         }
+        if (["notConfigured", "configError", "feedError"].includes(this.sourceStatus)) {
+            message(t[this.sourceStatus]);
+            return wrapper;
+        }
+        if (this.sourceStatus === "partialError") message(t.partialError);
+        if (this.unsupported) message(t.unsupportedRules);
 
         const limit = Number(this.config.maxItems);
         const maxItems = Number.isSafeInteger(limit) && limit >= 0 ? limit : this.defaults.maxItems;
-        const sorted = C.sorted(this.birthdays, today, { language: locale, leapDayPolicy: this.config.leapDayPolicy }).slice(0, maxItems);
+        const sorted = C.upcoming(this.birthdays, today, { language: locale, daysAhead: this.daysAhead }).slice(0, maxItems);
         if (!sorted.length) {
-            if (!this.failed && maxItems !== 0) message(t.empty);
+            if (maxItems !== 0 && this.sourceStatus === "ready") message(t.empty);
             return wrapper;
         }
 
@@ -126,7 +132,7 @@ Module.register("MMM-MyBirthdays", {
         table.className = "mybirthdays-table";
         const columns = [
             { key: "name", label: t.B_Name, visible: true, value: item => item.record.name },
-            { key: "age", label: t.B_Age, visible: this.config.showAge, value: item => this.config.showUpcomingAge ? item.upcomingAge : item.currentAge },
+            { key: "age", label: t.B_Age, visible: this.config.showAge, value: item => (this.config.showUpcomingAge ? item.upcomingAge : item.currentAge) ?? t.unknownAge },
             { key: "date", label: t.B_Date, visible: this.config.showDate, value: item => C.formatDate(item.next, locale) },
             { key: "days", label: t.B_Days, visible: this.config.showDays, value: item => item.daysLeft === 0 ? this.config.birthdayIcon : item.daysLeft }
         ].filter(column => column.visible);

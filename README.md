@@ -1,11 +1,14 @@
 # MMM-MyBirthdays
 
-A MagicMirror² module for upcoming birthdays, with a private local management page.
-No external API or cloud account is required. Supports English, Dutch, German, and French.
+A MagicMirror² module showing upcoming birthdays from Apple iCloud, Google Calendar,
+or another iCalendar (.ics) feed. Calendar feeds are read-only: manage birthdays in
+your existing calendar, not a separate management page. Supports English, Dutch,
+German and French.
 
 ## Installation
 
-Clone the repository into MagicMirror's modules directory:
+Clone the repository into MagicMirror's modules directory, or extract the release ZIP
+so the module is in `~/MagicMirror/modules/MMM-MyBirthdays`:
 
 ```bash
 cd ~/MagicMirror/modules
@@ -13,51 +16,28 @@ git clone https://github.com/htilburgs/MMM-MyBirthdays.git
 cd MMM-MyBirthdays
 ```
 
-The module uses the Node.js version and Express installation supplied by MagicMirror.
-It has no separate npm dependencies. Node.js 20 or newer is required for the included tests.
-For a release ZIP, extract the `MMM-MyBirthdays` folder into `~/MagicMirror/modules`.
+Node.js 20+ is required. There are no additional npm dependencies.
 
-Add the configuration below and restart MagicMirror.
+### Updating from v1.0.0 or earlier
 
-## Upgrading from the old version
+Version 2.0.0 replaces the manual birthday list and management page with iCal feeds.
+No manual records are imported into your calendars, and no existing records are
+deleted. The old private data in `~/.config/MMM-MyBirthdays/MyBirthdays.json` and
+the administrator key are left untouched. If your previous installation stored
+`MyBirthdays.json` in the module directory, back it up privately outside the
+MagicMirror installation.
 
-Back up your existing module directory before upgrading. Keep `MyBirthdays.json` in the
-old module directory when copying or extracting the new code over it: do not delete the
-directory along with your existing data.
+For a ZIP installation, stop MagicMirror, move the existing module directory to a
+private backup **outside** the MagicMirror directory, and extract the new module.
+Do not simply overlay the old version: the old management page and its tests are
+obsolete. If you use Git, update the branch with the v2 source, including removal
+of the obsolete `public/` directory, `lib/store.js` and v1-only tests.
 
-At the first start, the module reads the legacy JSON with either the `date` or `birthdate`
-property, validates the records, and migrates them to:
+## Configuration — config.js
 
-```text
-~/.config/MMM-MyBirthdays/MyBirthdays.json
-```
-
-The original bytes are preserved in a private `MyBirthdays.legacy-*.json` backup in that same
-directory. After a successful copy, the legacy file is removed from the web-served module
-directory to avoid exposing personal data. The new data directory is private to the user
-running MagicMirror and is independent of the installed module version. Include it in your
-regular MagicMirror backup.
-
-If migration fails (invalid JSON, invalid dates, conflicting `date` and `birthdate` properties,
-or a different list already exists at the destination), the original data is retained. The module
-reports a storage error and does not overwrite the data. Check the MagicMirror logs, make sure
-both files are backed up, and resolve the conflict before restarting. A legacy file remaining
-in the module directory may still be accessible to authorized MagicMirror web clients;
-move it to a private location after making a backup if manual resolution is needed.
-
-For a new installation, an empty birthday list is created automatically.
-
-### Git update
-
-```bash
-cd ~/MagicMirror/modules/MMM-MyBirthdays
-git pull
-npm test
-```
-
-## Configuration
-
-Add to the `modules` array in `~/MagicMirror/config/config.js`:
+Add the following to the `modules` array of `~/MagicMirror/config/config.js`.
+Replace the example URLs with your calendar links, and remove any unused entries.
+There is no separate configuration file.
 
 ```javascript
 {
@@ -65,6 +45,22 @@ Add to the `modules` array in `~/MagicMirror/config/config.js`:
     position: "top_right",
     header: "Verjaardagen",
     config: {
+        calendars: [
+            {
+                name: "Apple verjaardagen",
+                url: "webcal://example.invalid/apple-birthdays.ics",
+                mode: "all",
+                useStartYearAsBirthYear: false
+            },
+            {
+                name: "Google agenda",
+                url: "https://example.invalid/google-calendar.ics",
+                mode: "birthdays",
+                useStartYearAsBirthYear: false
+            }
+        ],
+        refreshInterval: 60 * 60 * 1000,
+        daysAhead: 366,
         maxItems: 5,
         showColumnHeaders: true,
         showAge: true,
@@ -76,85 +72,121 @@ Add to the `modules` array in `~/MagicMirror/config/config.js`:
         birthdayIcon: "🎂",
         fontSize: "16px",
         updateInterval: 60000,
-        leapDayPolicy: "feb28",
         language: null
     }
 }
 ```
 
+Restart MagicMirror after editing the config. The node helper reads the exported
+MagicMirror configuration from disk, including the alternate path specified by
+`MM_CONFIG_FILE`. It does not accept arbitrary source URLs over the socket.
+If more than one enabled MMM-MyBirthdays instance is present, the first enabled
+entry provides the shared calendar configuration; display options remain per instance.
+
+### Display settings
+
 | Setting | Default | Description |
 | --- | --- | --- |
-| `maxItems` | `5` | Maximum on the mirror only; `0` hides the table. The management page always permits managing all records. |
-| `showColumnHeaders` | `true` | Show table headers. |
-| `showAge` | `true` | Show the age column. |
-| `showUpcomingAge` | `true` | Show the age on the next birthday; `false` shows current age. |
-| `showDate` | `true` | Show the upcoming birthday date (day/month). |
-| `showDays` | `true` | Show calendar days remaining. |
-| `highlightUpcoming` | `true` | Highlight everyone sharing the closest upcoming birthday. |
-| `highlightColor` | `"#ffd700"` | Highlight color. |
-| `birthdayIcon` | `"🎂"` | Replaces the days count on the birthday itself. |
-| `fontSize` | `"16px"` | CSS font size or number of pixels. |
-| `updateInterval` | `60000` | Local day-change check interval in milliseconds, bounded to 1–60 seconds. Data is also requested every five minutes and after a resume. |
-| `leapDayPolicy` | `"feb28"` | Celebrate a 29 February birthday on 28 February in non-leap years, or set `"mar1"` for 1 March. |
-| `language` | `null` | Auto-detect MagicMirror language; or set `"en"`, `"nl"`, `"de"`, `"fr"`. Unsupported languages fall back to English. |
+| `maxItems` | `5` | Maximum number of birthdays displayed. |
+| `showColumnHeaders` | `true` | Show headers. |
+| `showAge` | `true` | Show age; a dash is used when the birth year is unknown. |
+| `showUpcomingAge` | `true` | Show age at next birthday; false shows current age. |
+| `showDate` | `true` | Show the upcoming calendar date. |
+| `showDays` | `true` | Show number of calendar days remaining. |
+| `highlightUpcoming` | `true` | Highlight all birthdays on the nearest date. |
+| `highlightColor` | `"#ffd700"` | Highlight colour. |
+| `birthdayIcon` | `"🎂"` | Replaces the days count on the birthday. |
+| `fontSize` | `"16px"` | CSS font size or pixels. |
+| `updateInterval` | `60000` | Day-change check (1–60 seconds); the client also refreshes its snapshot every five minutes. |
+| `language` | `null` | Use MagicMirror language, or set en/nl/de/fr. |
 
-The countdown is based on calendar days, not elapsed hours, so daylight-saving time does not
-affect it. Birthdates use strict ISO `YYYY-MM-DD` dates. The browser's local day is used for
-display; the server's local day is used for validating new records. The module refreshes
-automatically after midnight and immediately after successful web changes. All module instances
-share one birthday list but have independent display settings. The management page follows
-the first instance's age and leap-day preferences, and the MagicMirror language (browser language
-if the server's MagicMirror language is not yet available).
+### Calendar settings
 
-## Manage birthdays
+| Setting | Default | Description |
+| --- | --- | --- |
+| `refreshInterval` | 3600000 | Remote refresh in ms (5 minutes to 24 hours), shared across calendars. |
+| `daysAhead` | 366 | Number of days to look ahead (1–1827). |
+| `calendars` | [] | One or more sources, up to 10. |
+| `name` | Calendar N | Source label. |
+| `url` | Required | Valid HTTPS, HTTP or webcal URL. webcal is converted to HTTPS. |
+| `mode` | "birthdays" | "all" for a dedicated birthday-only calendar, or "birthdays" to filter a mixed calendar. |
+| `keywords` | ["birthday","verjaardag","jarig","geburtstag","anniversaire"] | Matching terms for mixed calendars. Category and common event-type metadata are also checked. |
+| `allDayOnly` | true | Use date-only events. Set false to also accept timed events using the date written in DTSTART. |
+| `cleanNames` | true | Trim common birthday prefixes/suffixes from event titles. |
+| `useStartYearAsBirthYear` | false | Enable only if event DTSTART contains the **actual** birth date, not the date when a calendar appointment was created. |
+| `leapDayPolicy` | "calendar" | Respect source recurrence rules; choose "feb28" or "mar1" to use the chosen day in non-leap years for annual 29 February events. |
 
-After restarting MagicMirror, open (replace the hostname, IP address and port if needed):
+The initial event date in an ordinary shared calendar is not necessarily a person's
+birth date. By default the age is therefore unknown unless the feed provides a valid
+explicit `X-BIRTHDATE` or `X-BIRTHYEAR` property. These are optional non-standard
+properties, not guaranteed provider features. Use `showAge: false` to hide the
+column when your feeds do not contain birth years. Duplicate normalized names on
+the same calendar day and month are merged; contradictory ages remain unknown.
 
-```text
-http://<MagicMirror-IP>:8080/mybirthdays/
-```
+**Privacy:** MagicMirror itself serves a browser copy of `config.js`. Like the
+built-in calendar module, entering secret iCal URLs directly in that configuration
+may expose them to authorized MagicMirror web clients. Never share your config
+publicly or commit private links to GitHub; restrict access to your MagicMirror.
 
-On the Raspberry Pi, retrieve the automatically generated administrator key using the
-same user that runs MagicMirror:
+### Updating from v2.0.0
 
-```bash
-cat ~/.config/MMM-MyBirthdays/admin-token
-```
+Copy your existing calendar objects, `refreshInterval` and `daysAhead` from
+`~/.config/MMM-MyBirthdays/calendars.json` into the module's `config` in
+MagicMirror's config.js. The private file is no longer read or modified, and may
+be kept as a backup. No manual birthday records are changed.
 
-Copy the key into the management page. It stays in the page's memory for the session
-and is not placed in a URL or browser storage. Use **Lock** when finished. To generate a new
-key, stop MagicMirror, move the old `admin-token` file to a private backup, then restart.
-The key is never written to the MagicMirror log.
+## Where to obtain the calendar URL
 
-The management page shows every saved birthday, including entries outside the mirror's
-`maxItems` limit. You can search, add, edit and delete records. Deletion requires confirmation.
-Changes are saved to disk before they are broadcast to the mirror. If another browser saved
-changes in the meantime, refresh the list before editing again; changes are not silently
-overwritten.
+### Apple iCloud
 
-MagicMirror's own network access settings (including IP allowlist and bind address) still
-apply. Use this only on a trusted LAN or via a secured HTTPS connection. Do not expose
-MagicMirror directly to the internet; plain HTTP transmits the admin key unencrypted.
-The secured management API uses a Bearer key and is located at `/mybirthdays/api/birthdays`.
-The previous unauthenticated `/api/birthdays` endpoint is no longer provided. The display
-socket is part of MagicMirror and remains available to permitted MagicMirror clients:
-the key protects management access, not viewing the birthdays on the mirror.
+1. Open [iCloud Calendar](https://www.icloud.com/calendar).
+2. Open the sharing options of a calendar for which you have the appropriate permissions.
+3. If you choose to make it a public calendar, copy its read-only calendar link (usually
+   `webcal://…`).
+4. Store the link in the module's config in config.js. Public links can be viewed by anyone who
+   obtains them, so share only the calendar information you are comfortable disclosing.
 
-## Data layout
+The built-in contact-derived birthdays calendar is not necessarily offered as a shareable
+iCal feed. A separate iCloud calendar with recurring birthday events can be used if
+no suitable link is available. See [Apple's calendar-sharing instructions](https://support.apple.com/en-gb/guide/icloud/mm6b1a9479/icloud).
 
-```json
-[
-  { "name": "Example", "date": "1990-03-15" }
-]
-```
+### Google Calendar
 
-Names are displayed as text, not markup. Invalid/future dates, invalid records, and
-conflicting entries are rejected. The maximum is 5000 records, with names up to 120
-characters. The module does not silently remove invalid data or deduplicate people with
-the same name/date. Files are written atomically, and concurrent web saves are protected
-with a revision hash.
+1. Open Google Calendar on a computer.
+2. Open **Settings and sharing** for the calendar.
+3. Under **Integrate calendar**, copy the **Secret address in iCal format**, if available.
+4. Save it in the module's config in config.js. Never publish this address.
 
-## Tests
+If Google does not offer a secret iCal address for the built-in birthdays calendar,
+this module cannot access that contact data directly; use a shareable calendar with
+birthday events instead. See [Google's iCal instructions](https://support.google.com/calendar/answer/37648).
+
+## Behaviour and supported iCalendar format
+
+- Standard VEVENT date-only birthday entries, folded lines, escaped text, one-time
+  calendar events and fixed-day yearly RRULEs are handled.
+- Annual fixed-date recurrence supports INTERVAL, one BYMONTH, one BYMONTHDAY,
+  UNTIL or COUNT, date exceptions (EXDATE), extra dates (RDATE), cancelled events
+  and individual RECURRENCE-ID overrides.
+- Complex recurrences (e.g. monthly rules, BYDAY, multiple BYMONTH values, or
+  THISANDFUTURE overrides) are not expanded. The module displays a warning and
+  does not invent birthday dates. This is intentionally a birthday-calendar reader,
+  not a full replacement for the MagicMirror calendar module.
+- An ordinary one-off event is shown only on its actual calendar date; give a
+  birthday event yearly repetition in your calendar if you want it to recur.
+- The server fetches iCal feeds on startup and at the configured interval.
+  Last successfully parsed feed data is retained in process memory if that
+  source temporarily fails; an outage warning is displayed. The cache is not
+  persisted across restarts. The module does not store raw calendar content on disk.
+- Updates/deletions in the source are reflected on the next successful fetch.
+- Countdown uses calendar days, not elapsed local hours.
+- Only server-configured HTTP(S) addresses are fetched, including local HTTP
+  feeds. Requests have a 20-second timeout, 5 MiB response limit and same-origin
+  redirects only (HTTP-to-HTTPS upgrade on the same host allowed). The module does not send source URLs in socket notifications or log them.
+  MagicMirror's browser configuration may itself include the URLs. Do not expose
+  the MagicMirror server to untrusted clients.
+
+## Testing
 
 ```bash
 cd ~/MagicMirror/modules/MMM-MyBirthdays
@@ -164,11 +196,10 @@ npm test
 npm audit --omit=dev
 ```
 
-Tests use Node's built-in test runner and temporary storage. The suite covers dates,
-leap years, migration, validation, authorization, conflicts, translations, rendering
-with a mock DOM, and management interactions using a mock backend. The API tests mock
-MagicMirror and Express route registration; validate the installed module on a live
-MagicMirror server before using it as a production release.
+Tests include synthetic iCal examples, recurrence and exception dates, a real local
+HTTP server, config.js and alternate config loading, security restrictions, outage behaviour, and a mocked MagicMirror
+frontend/backend. Live Apple and Google feeds and the installed MagicMirror UI
+should be verified with your own calendar URLs.
 
 ## License
 
